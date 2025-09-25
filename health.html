@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arogya Sahayak - AI Health Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        .chat-messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+        .message {
+            margin-bottom: 1rem;
+            display: flex;
+            max-width: 80%;
+        }
+        .user-message {
+            margin-left: auto;
+            flex-direction: row-reverse;
+        }
+        .message .bubble {
+            padding: 0.75rem 1rem;
+            border-radius: 1.25rem;
+            word-wrap: break-word;
+        }
+        .user-message .bubble {
+            background-color: #3b82f6;
+            color: white;
+            border-bottom-right-radius: 0.25rem;
+        }
+        .bot-message .bubble {
+            background-color: #e5e7eb;
+            color: #1f2937;
+            border-bottom-left-radius: 0.25rem;
+        }
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #9ca3af;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <div class="chat-container max-w-lg mx-auto bg-white shadow-lg">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-200 p-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold text-gray-800" data-translate-key="title">Arogya Sahayak</h1>
+                <p class="text-sm text-green-500 font-semibold" data-translate-key="subtitle">AI Health Assistant</p>
+            </div>
+            <select id="language-switcher" class="bg-gray-100 border border-gray-300 text-sm rounded-md focus:ring-blue-500 focus:border-blue-500 p-2">
+                <option value="en" selected>English</option>
+                <option value="mr">मराठी</option>
+                <option value="hi">हिंदी</option>
+                <option value="pa">ਪੰਜਾਬੀ</option>
+                <option value="kn">ಕನ್ನಡ</option>
+            </select>
+        </header>
+
+        <!-- Real-time Alert Banner -->
+        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-3" role="alert">
+            <p class="font-bold" data-translate-key="alert_title">Health Alert</p>
+            <p data-translate-key="alert_message">Increased cases of viral fever reported in your region. Avoid crowded places and stay hydrated.</p>
+        </div>
+
+        <!-- Chat Messages -->
+        <div id="chat-messages" class="chat-messages">
+            <div class="message bot-message">
+                <div class="bubble" data-translate-key="welcome_message">
+                    Hello! I am your AI health assistant. How can I help you today? You can ask me about disease symptoms, preventive healthcare, or vaccination schedules.
+                </div>
+            </div>
+        </div>
+
+        <!-- Message Input -->
+        <footer class="bg-white border-t border-gray-200 p-4">
+            <div class="flex items-center">
+                <input type="text" id="message-input" class="w-full px-4 py-2 border rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Type your message..." data-translate-key="input_placeholder">
+                <button id="send-btn" class="ml-3 bg-blue-600 text-white p-3 rounded-full hover:bg-blue-700 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <script type="module">
+        const translations = {
+            en: {
+                title: "Arogya Sahayak",
+                subtitle: "AI Health Assistant",
+                alert_title: "Health Alert",
+                alert_message: "Increased cases of viral fever reported in your region. Avoid crowded places and stay hydrated.",
+                welcome_message: "Hello! I am your AI health assistant. How can I help you today? You can ask me about disease symptoms, preventive healthcare, or vaccination schedules.",
+                input_placeholder: "Type your message...",
+                typing_indicator: "AI is typing..."
+            },
+            mr: {
+                title: "आरोग्य सहायक",
+                subtitle: "एआय आरोग्य सहाय्यक",
+                alert_title: "आरोग्य सूचना",
+                alert_message: "तुमच्या प्रदेशात विषाणूजन्य तापाच्या रुग्णांमध्ये वाढ झाल्याची नोंद आहे. गर्दीची ठिकाणे टाळा आणि हायड्रेटेड रहा.",
+                welcome_message: "नमस्कार! मी तुमचा एआय आरोग्य सहाय्यक आहे. मी आज तुमची कशी मदत करू शकेन? तुम्ही मला रोगाची लक्षणे, प्रतिबंधात्मक आरोग्यसेवा किंवा लसीकरण वेळापत्रकाबद्दल विचारू शकता.",
+                input_placeholder: "तुमचा संदेश टाइप करा...",
+                typing_indicator: "एआय टाइप करत आहे..."
+            },
+            hi: {
+                title: "आरोग्य सहायक",
+                subtitle: "एआई स्वास्थ्य सहायक",
+                alert_title: "स्वास्थ्य चेतावनी",
+                alert_message: "आपके क्षेत्र में वायरल बुखार के मामलों में वृद्धि दर्ज की गई है। भीड़-भाड़ वाली जगहों से बचें और हाइड्रेटेड रहें।",
+                welcome_message: "नमस्ते! मैं आपका एआई स्वास्थ्य सहायक हूं। मैं आज आपकी कैसे मदद कर सकता हूं? आप मुझसे बीमारी के लक्षण, निवारक स्वास्थ्य देखभाल, या टीकाकरण कार्यक्रम के बारे में पूछ सकते हैं।",
+                input_placeholder: "अपना संदेश लिखें...",
+                typing_indicator: "एआई टाइप कर रहा है..."
+            },
+            pa: {
+                title: "ਆਰੋਗਿਆ ਸਹਾਇਕ",
+                subtitle: "ਏਆਈ ਸਿਹਤ ਸਹਾਇਕ",
+                alert_title: "ਸਿਹਤ ਚੇਤਾਵਨੀ",
+                alert_message: "ਤੁਹਾਡੇ ਖੇਤਰ ਵਿੱਚ ਵਾਇਰਲ ਬੁਖਾਰ ਦੇ ਮਾਮਲਿਆਂ ਵਿੱਚ ਵਾਧਾ ਦਰਜ ਕੀਤਾ ਗਿਆ ਹੈ। ਭੀੜ ਵਾਲੀਆਂ ਥਾਵਾਂ ਤੋਂ ਬਚੋ ਅਤੇ ਹਾਈਡਰੇਟਿਡ ਰਹੋ।",
+                welcome_message: "ਸਤਿ ਸ਼੍ਰੀ ਅਕਾਲ! ਮੈਂ ਤੁਹਾਡਾ ਏਆਈ ਸਿਹਤ ਸਹਾਇਕ ਹਾਂ। ਮੈਂ ਅੱਜ ਤੁਹਾਡੀ ਕਿਵੇਂ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ? ਤੁਸੀਂ ਮੈਨੂੰ ਬਿਮਾਰੀ ਦੇ ਲੱਛਣਾਂ, ਰੋਕਥਾਮ ਸਿਹਤ ਸੰਭਾਲ, ਜਾਂ ਟੀਕਾਕਰਨ ਦੇ ਕਾਰਜਕ੍ਰਮ ਬਾਰੇ ਪੁੱਛ ਸਕਦੇ ਹੋ।",
+                input_placeholder: "ਆਪਣਾ ਸੁਨੇਹਾ ਟਾਈਪ ਕਰੋ...",
+                typing_indicator: "ਏਆਈ ਟਾਈਪ ਕਰ ਰਿਹਾ ਹੈ..."
+            },
+            kn: {
+                title: "ಆರೋಗ್ಯ ಸಹಾಯಕ",
+                subtitle: "ಎಐ ಆರೋಗ್ಯ ಸಹಾಯಕ",
+                alert_title: "ಆರೋಗ್ಯ ಎಚ್ಚರಿಕೆ",
+                alert_message: "ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ವೈರಲ್ ಜ್ವರದ ಪ್ರಕರಣಗಳಲ್ಲಿ ಹೆಚ್ಚಳ ವರದಿಯಾಗಿದೆ. ಜನನಿಬಿಡ ಸ್ಥಳಗಳನ್ನು ತಪ್ಪಿಸಿ ಮತ್ತು ಹೈಡ್ರೀಕರಿಸಿದ ಸ್ಥಿತಿಯಲ್ಲಿರಿ.",
+                welcome_message: "ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ ಎಐ ಆರೋಗ್ಯ ಸಹಾಯಕ. ಇಂದು ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ? ನೀವು ರೋಗದ ಲಕ್ಷಣಗಳು, ತಡೆಗಟ್ಟುವ ಆರೋಗ್ಯ ರಕ್ಷಣೆ, ಅಥವಾ ಲಸಿಕೆ ವೇಳಾಪಟ್ಟಿಗಳ ಬಗ್ಗೆ ನನ್ನನ್ನು ಕೇಳಬಹುದು.",
+                input_placeholder: "ನಿಮ್ಮ ಸಂದೇಶವನ್ನು ಟೈಪ್ ಮಾಡಿ...",
+                typing_indicator: "ಎಐ ಟೈಪ್ ಮಾಡುತ್ತಿದೆ..."
+            }
+        };
+
+        const chatMessages = document.getElementById('chat-messages');
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const languageSwitcher = document.getElementById('language-switcher');
+
+        function translatePage(lang) {
+            document.querySelectorAll('[data-translate-key]').forEach(el => {
+                const key = el.getAttribute('data-translate-key');
+                if (translations[lang] && translations[lang][key]) {
+                    if (el.tagName === 'INPUT') {
+                        el.placeholder = translations[lang][key];
+                    } else {
+                        el.textContent = translations[lang][key];
+                    }
+                }
+            });
+        }
+
+        languageSwitcher.addEventListener('change', (event) => {
+            translatePage(event.target.value);
+        });
+
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        function addMessage(sender, text) {
+            const messageWrapper = document.createElement('div');
+            messageWrapper.className = `message ${sender}-message`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.textContent = text;
+            
+            messageWrapper.appendChild(bubble);
+            chatMessages.appendChild(messageWrapper);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return messageWrapper;
+        }
+
+        function showTypingIndicator() {
+            const typingWrapper = document.createElement('div');
+            typingWrapper.id = 'typing-indicator';
+            typingWrapper.className = 'message bot-message';
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            
+            const typingIndicator = document.createElement('div');
+            typingIndicator.className = 'typing-indicator';
+            typingIndicator.innerHTML = '<span></span><span></span><span></span>';
+            
+            bubble.appendChild(typingIndicator);
+            typingWrapper.appendChild(bubble);
+            chatMessages.appendChild(typingWrapper);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+        
+        async function sendMessage() {
+            const userText = messageInput.value.trim();
+            if (userText === '') return;
+
+            addMessage('user', userText);
+            messageInput.value = '';
+            showTypingIndicator();
+
+            try {
+                // This is where you'll make the API call to your backend,
+                // which then calls the Gemini API. For this prototype, we'll simulate a response.
+                const response = await getSimulatedGeminiResponse(userText);
+                
+                removeTypingIndicator();
+                addMessage('bot', response);
+            } catch (error) {
+                removeTypingIndicator();
+                addMessage('bot', 'Sorry, I am having trouble connecting. Please try again later.');
+                console.error('Error fetching response:', error);
+            }
+        }
+
+        async function getSimulatedGeminiResponse(userText) {
+            // Simulate network delay
+            await new Promise(resolve => setTimeout(resolve, 1500));
+
+            const lowerCaseText = userText.toLowerCase();
+
+            if (lowerCaseText.includes("fever") || lowerCaseText.includes("headache")) {
+                return "Common symptoms of viral fever include high temperature, headache, body aches, and fatigue. It's important to rest and drink plenty of fluids. If symptoms persist for more than 3 days, please consult a doctor.";
+            } else if (lowerCaseText.includes("vaccine") || lowerCaseText.includes("vaccination")) {
+                return "The vaccination schedule for children in India includes BCG, Polio, and Hepatitis B at birth, followed by Pentavalent and Rotavirus vaccines at 6, 10, and 14 weeks. Please consult your local health center for a detailed schedule.";
+            } else if (lowerCaseText.includes("prevent")) {
+                return "To prevent common illnesses, it is recommended to wash your hands frequently, eat a balanced diet, drink clean water, and ensure your vaccinations are up to date.";
+            } else {
+                return "I can provide information on disease symptoms, preventive healthcare, and vaccination schedules. Please ask me a specific question about these topics.";
+            }
+        }
+        
+        // Initial translation on page load
+        translatePage(languageSwitcher.value);
+    </script>
+</body>
+</html>
